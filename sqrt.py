@@ -542,14 +542,16 @@ class Library:
     def issue_book(self, book_id: int, reader_id: int, simulate_days_ago: int = 0, copies_count: int = 1) -> tuple[bool, str]:
         b = next((x for x in self._books if x.book_id == int(book_id)), None)
         r = next((x for x in self._readers if x.reader_id == int(reader_id)), None)
-        if not b:
-            return False, "Книгу з таким ID не знайдено."
-        if not b.is_available:
-            return False, "Книга вже видана іншому читачу."
-        if not r:
-            return False, "Читача з таким ID не знайдено."
-        if r.is_blocked:
-            return False, f"Читач {r.name} заблокований! Видача заборонена."
+        checks = [
+            (not b, "Книгу з таким ID не знайдено."),
+            (b and not b.is_available, "Книга вже видана іншому читачу."),
+            (not r, "Читача з таким ID не знайдено."),
+            (r and r.is_blocked, f"Читач {getattr(r, 'name', '')} заблокований! Видача заборонена."),
+        ]
+
+        for condition, error_msg in checks:
+            if condition:
+                return False, error_msg
 
         iss = datetime.now() - timedelta(days=simulate_days_ago)
         due = iss + timedelta(days=14)
